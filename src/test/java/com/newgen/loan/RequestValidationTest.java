@@ -72,6 +72,26 @@ class RequestValidationTest {
     }
 
     @Test
+    @DisplayName("Name of exactly 100 characters is accepted")
+    void nameAtMaximumLengthIsAccepted() {
+        assertThat(validate(new CustomerRequest(
+                "N".repeat(100),
+                LocalDate.now().minusYears(30),
+                "9876543210"
+        ))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Name longer than 100 characters is rejected")
+    void longNameIsRejected() {
+        assertThat(messages(new CustomerRequest(
+                "N".repeat(101),
+                LocalDate.now().minusYears(30),
+                "9876543210"
+        ))).contains("Customer name cannot exceed 100 characters");
+    }
+
+    @Test
     @DisplayName("Missing date of birth is rejected")
     void missingDateOfBirthIsRejected() {
         assertThat(messages(new CustomerRequest(

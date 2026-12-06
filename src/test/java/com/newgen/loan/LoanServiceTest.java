@@ -3,6 +3,7 @@ package com.newgen.loan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -295,6 +296,25 @@ class LoanServiceTest {
         assertThat(result.get("customerId")).isEqualTo(9L);
 
         verify(repository).insertCustomer(anyString(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("Duplicate mobile created by a parallel request is reused")
+    void duplicateKeyRaceReusesExistingCustomer() {
+
+        // The first lookup misses, the insert collides with a parallel
+        // request, and the re-lookup finds the row that won the race.
+        when(repository.findCustomerIdByMobile(anyString()))
+                .thenReturn(null, 42L);
+
+        when(repository.insertCustomer(anyString(), any(), anyString()))
+                .thenThrow(new DuplicateKeyException("duplicate mobile"));
+
+        Map<String, Object> result = service.createApplication(request(
+                "PERSONAL", "100000", 24, "50000", "0", "SUBMIT"));
+
+        assertThat(result.get("customerReused")).isEqualTo(true);
+        assertThat(result.get("customerId")).isEqualTo(42L);
     }
 
     @Test

@@ -54,25 +54,20 @@ but there is no operator notification. `GET /api/core-banking/events` shows such
 
 ---
 
-## 5. Customer name length is not validated
+## 5. ~~Customer name length is not validated~~ — **resolved**
 
-`CustomerRequest.name` has `@NotBlank` but no `@Size(max = 100)`, while the column is
-`varchar(100)` and `LoanApplicationRequest.name` does enforce the limit. A name longer than
-100 characters submitted to `POST /api/customers` would raise a data-truncation error and
-return **500** rather than 400.
-
-*Proposed one-line fix (not applied):* add `@Size(max = 100, message = "…")` to
-`CustomerRequest.name`.
+`CustomerRequest.name` now carries `@Size(max = 100)`, matching the `varchar(100)` column and
+the rule already applied to `LoanApplicationRequest.name`. A 101-character name now returns
+**400** instead of a data-truncation **500**. Verified live and covered by two validation tests.
 
 ---
 
-## 6. Customer de-duplication is check-then-insert
+## 6. ~~Customer de-duplication is check-then-insert~~ — **resolved**
 
-`LoanService` looks up the mobile, then inserts. Two simultaneous submissions with the same
-new mobile can both pass the check; the unique index then rejects the second insert with an
-unhandled `DuplicateKeyException`, producing **500** instead of a friendly 400.
-
-*Impact:* narrow race, no data corruption (the unique index wins).
+`LoanService` still checks first (the common path is unchanged), but if a parallel request wins
+the race the `DuplicateKeyException` is now caught and the winning customer is reused, so the
+request succeeds instead of returning **500**. If the re-lookup also finds nothing the original
+exception is rethrown rather than masked. Covered by a unit test that simulates the collision.
 
 ---
 

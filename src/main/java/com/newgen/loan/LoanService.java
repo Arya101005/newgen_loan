@@ -1,6 +1,7 @@
 
 package com.newgen.loan;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,11 +87,27 @@ public class LoanService {
                 );
             }
 
-            customerId = loanRepository.insertCustomer(
-                    customerName,
-                    dob,
-                    mobile
-            );
+            try {
+                customerId = loanRepository.insertCustomer(
+                        customerName,
+                        dob,
+                        mobile
+                );
+            } catch (DuplicateKeyException duplicate) {
+
+                // A parallel request created the same mobile number between
+                // the lookup above and this insert. Reuse that customer
+                // instead of failing the request with a server error.
+                Long existingCustomerId =
+                        loanRepository.findCustomerIdByMobile(mobile);
+
+                if (existingCustomerId == null) {
+                    throw duplicate;
+                }
+
+                customerId = existingCustomerId;
+                customerReused = true;
+            }
         }
 
         // 6. Get loan product rules from the database.

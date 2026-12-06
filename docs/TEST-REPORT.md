@@ -24,17 +24,20 @@ Verification ran in an isolated copy under `target/verify` against a separate da
 ## 2. Unit and validation tests (`./mvnw test`)
 
 ```
-Tests run: 39, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 42, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
 | Class | Tests | Result |
 |---|---|---|
-| `LoanServiceTest` | 21 | all passed |
-| `RequestValidationTest` | 17 | all passed |
+| `LoanServiceTest` | 22 | all passed |
+| `RequestValidationTest` | 19 | all passed |
 | `LoanSystemApplicationTests` | 1 | passed (context loads) |
 
 ### LoanServiceTest — business rules
+
+The table lists the scenarios these 22 tests assert; a single test may cover several
+related assertions.
 
 | # | Scenario | Expected | Actual |
 |---|---|---|---|
@@ -64,13 +67,15 @@ BUILD SUCCESS
 | 24 | Under-age new customer | rejected | passed |
 | 25 | Future date of birth | rejected | passed |
 | 26 | Existing customer without DOB | accepted | passed |
+| 27 | Duplicate mobile created by a parallel request | customer reused, no 500 | passed |
 
 ### RequestValidationTest — input validation
 
 Valid customer and application pass. Rejected as expected: 9-digit mobile, 11-digit mobile,
 alphabetic mobile, whitespace-only name, missing DOB, zero amount, negative amount, zero
 tenure, negative obligations, missing income, future DOB, blank product, decision `MAYBE`,
-blank reviewer, 501-character decision reason.
+blank reviewer, 501-character decision reason, 101-character customer name. A 100-character
+name is accepted.
 
 ---
 
