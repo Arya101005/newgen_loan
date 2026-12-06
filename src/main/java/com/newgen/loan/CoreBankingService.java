@@ -117,27 +117,55 @@ public class CoreBankingService {
                 );
             }
 
-            int updated = jdbcTemplate.update(
+            // Advance the application through the Core Banking stage:
+            // DISBURSED -> CORE_BANKING_PUSH -> EXIT.
+            // Both transitions run inside this transaction, so an application
+            // can never be left resting in the intermediate state.
+            int pushed = jdbcTemplate.update(
                     """
                     UPDATE loan_application
-                    SET status = 'EXIT'
+                    SET status = 'CORE_BANKING_PUSH'
                     WHERE application_id = ?
                       AND status = 'DISBURSED'
                     """,
                     applicationId
             );
 
-            if (updated == 1) {
+            if (pushed == 1) {
+
                 jdbcTemplate.update(
                         """
                         INSERT INTO application_history
                         (application_id, action, old_status, new_status,
                          performed_by, performed_at, remarks)
                         VALUES (?, 'CORE_BANKING_PUSH', 'DISBURSED',
-                                'EXIT', 'SYSTEM', CURRENT_TIMESTAMP, ?)
+                                'CORE_BANKING_PUSH', 'SYSTEM',
+                                CURRENT_TIMESTAMP, ?)
                         """,
                         applicationId,
                         "Core Banking record created successfully"
+                );
+
+                jdbcTemplate.update(
+                        """
+                        UPDATE loan_application
+                        SET status = 'EXIT'
+                        WHERE application_id = ?
+                          AND status = 'CORE_BANKING_PUSH'
+                        """,
+                        applicationId
+                );
+
+                jdbcTemplate.update(
+                        """
+                        INSERT INTO application_history
+                        (application_id, action, old_status, new_status,
+                         performed_by, performed_at, remarks)
+                        VALUES (?, 'EXIT', 'CORE_BANKING_PUSH',
+                                'EXIT', 'SYSTEM', CURRENT_TIMESTAMP, ?)
+                        """,
+                        applicationId,
+                        "Application closed after successful Core Banking push"
                 );
             }
 
