@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NewGen | Core Banking Monitor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f6f7f1;
+            color: #26352e;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            color: #245b45;
+        }
+
+        .subtitle {
+            color: #778078;
+            margin: 0;
+        }
+
+        button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 18px;
+            background: #245b45;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #194532;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .card, .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 3px 14px rgba(30, 50, 35, 0.05);
+        }
+
+        .metric-label {
+            color: #7a847d;
+            font-size: 14px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 12px;
+        }
+
+        .panel {
+            margin-bottom: 20px;
+        }
+
+        .panel h2 {
+            font-size: 19px;
+            margin: 0 0 7px;
+        }
+
+        .panel-description {
+            color: #879087;
+            font-size: 13px;
+            margin: 0 0 20px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0eb;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #7b857d;
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .success {
+            color: #216b49;
+            background: #e4f4e9;
+        }
+
+        .failed {
+            color: #a43e3e;
+            background: #fce9e7;
+        }
+
+        .pending, .processing {
+            color: #916b19;
+            background: #fff3d7;
+        }
+
+        .error {
+            color: #a43e3e;
+            margin-top: 12px;
+        }
+
+        .message {
+            color: #778078;
+            padding: 18px 0;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 22px;
+            color: #245b45;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 800px) {
+            body {
+                padding: 16px;
+            }
+
+            .metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 450px) {
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <a class="back-link" href="/">← Back to NewGen Dashboard</a>
+
+    <header class="header">
+        <div>
+            <h1>Core Banking Monitor</h1>
+            <p class="subtitle">
+                Monitor actual loan transfers and background processing events.
+            </p>
+        </div>
+
+        <button onclick="loadCoreBankingData()">↻ Refresh</button>
+    </header>
+
+    <section class="metrics">
+        <div class="card">
+            <div class="metric-label">Total Events</div>
+            <div class="metric-value" id="totalEvents">-</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-label">Successful Events</div>
+            <div class="metric-value" id="successfulEvents">-</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-label">Pending / Processing</div>
+            <div class="metric-value" id="pendingEvents">-</div>
+        </div>
+
+        <div class="card">
+            <div class="metric-label">Failed Events</div>
+            <div class="metric-value" id="failedEvents">-</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Core Banking Event History</h2>
+        <p class="panel-description">
+            Live information retrieved from the outbox and loan database.
+        </p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Event ID</th>
+                    <th>Application</th>
+                    <th>Customer</th>
+                    <th>Disbursement Reference</th>
+                    <th>Amount</th>
+                    <th>Retry Count</th>
+                    <th>Event Status</th>
+                    <th>Loan Status</th>
+                    <th>Core ID</th>
+                    <th>Processed At</th>
+                </tr>
+                </thead>
+
+                <tbody id="eventTable">
+                <tr>
+                    <td colspan="10" class="message">Loading events...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p id="errorMessage" class="error"></p>
+        <p id="lastUpdated" class="message"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Processing Error Details</h2>
+        <p class="panel-description">
+            Events with processing errors are displayed here.
+        </p>
+
+        <div class="table-wrap">
+            <table style="min-width: 650px;">
+                <thead>
+                <tr>
+                    <th>Event ID</th>
+                    <th>Application ID</th>
+                    <th>Status</th>
+                    <th>Error Details</th>
+                </tr>
+                </thead>
+
+                <tbody id="errorTable">
+                <tr>
+                    <td colspan="4" class="message">No error information loaded.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    const API_URL = "/api/core-banking/events";
+
+    function formatAmount(value) {
+        if (value === null || value === undefined) {
+            return "-";
+        }
+
+        return Number(value).toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2
+        });
+    }
+
+    function formatDate(value) {
+        if (!value) {
+            return "-";
+        }
+
+        return new Date(value).toLocaleString("en-IN");
+    }
+
+    function createBadge(status) {
+        const badge = document.createElement("span");
+        badge.className = "badge";
+
+        const normalized = String(status || "UNKNOWN").toUpperCase();
+
+        if (normalized === "SUCCESS" || normalized === "EXIT") {
+            badge.classList.add("success");
+        } else if (normalized === "FAILED") {
+            badge.classList.add("failed");
+        } else if (normalized === "PROCESSING") {
+            badge.classList.add("processing");
+        } else {
+            badge.classList.add("pending");
+        }
+
+        badge.textContent = normalized.replaceAll("_", " ");
+        return badge;
+    }
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent =
+            value === null || value === undefined || value === ""
+                ? "-"
+                : value;
+
+        row.appendChild(cell);
+    }
+
+    function displayEvents(events) {
+        const table = document.getElementById("eventTable");
+        const errorTable = document.getElementById("errorTable");
+
+        table.innerHTML = "";
+        errorTable.innerHTML = "";
+
+        if (!events.length) {
+            table.innerHTML =
+                '<tr><td colspan="10">No Core Banking events found.</td></tr>';
+
+            errorTable.innerHTML =
+                '<tr><td colspan="4">No processing errors.</td></tr>';
+
+            return;
+        }
+
+        events.forEach(event => {
+            const row = document.createElement("tr");
+
+            addCell(row, event.event_id);
+            addCell(row, event.application_number);
+            addCell(row, event.customer_name);
+            addCell(row, event.disbursement_reference);
+            addCell(row, formatAmount(event.disbursed_amount));
+            addCell(row, event.retry_count);
+
+            const eventStatus = document.createElement("td");
+            eventStatus.appendChild(createBadge(event.event_status));
+            row.appendChild(eventStatus);
+
+            const loanStatus = document.createElement("td");
+            loanStatus.appendChild(createBadge(event.application_status));
+            row.appendChild(loanStatus);
+
+            addCell(row, event.core_id);
+            addCell(row, formatDate(event.processed_at));
+
+            table.appendChild(row);
+
+            if (
+                event.error_message ||
+                event.event_status === "FAILED"
+            ) {
+                const errorRow = document.createElement("tr");
+
+                addCell(errorRow, event.event_id);
+                addCell(errorRow, event.application_id);
+                addCell(errorRow, event.event_status);
+                addCell(errorRow, event.error_message || "No error details");
+
+                errorTable.appendChild(errorRow);
+            }
+        });
+
+        if (!errorTable.children.length) {
+            errorTable.innerHTML =
+                '<tr><td colspan="4">No processing errors found.</td></tr>';
+        }
+    }
+
+    async function loadCoreBankingData() {
+        const errorMessage = document.getElementById("errorMessage");
+        const table = document.getElementById("eventTable");
+
+        errorMessage.textContent = "";
+
+        table.innerHTML =
+            '<tr><td colspan="10">Loading events...</td></tr>';
+
+        try {
+            const response = await fetch(API_URL);
+
+            if (!response.ok) {
+                throw new Error("API returned HTTP " + response.status);
+            }
+
+            const result = await response.json();
+            const events = result.events || [];
+
+            const successful = events.filter(
+                event => event.event_status === "SUCCESS"
+            ).length;
+
+            const pending = events.filter(
+                event =>
+                    event.event_status === "PENDING" ||
+                    event.event_status === "PROCESSING"
+            ).length;
+
+            const failed = events.filter(
+                event => event.event_status === "FAILED"
+            ).length;
+
+            document.getElementById("totalEvents").textContent =
+                result.totalEvents ?? events.length;
+
+            document.getElementById("successfulEvents").textContent =
+                successful;
+
+            document.getElementById("pendingEvents").textContent =
+                pending;
+
+            document.getElementById("failedEvents").textContent =
+                failed;
+
+            displayEvents(events);
+
+            document.getElementById("lastUpdated").textContent =
+                "Last updated: " + new Date().toLocaleString("en-IN");
+
+        } catch (error) {
+            console.error("Core Banking loading error:", error);
+
+            table.innerHTML =
+                '<tr><td colspan="10">Unable to load Core Banking events.</td></tr>';
+
+            errorMessage.textContent =
+                error.message + ". Check that Spring Boot is running.";
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadCoreBankingData);
+</script>
+
+</body>
+</html>

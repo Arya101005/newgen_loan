@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NewGen | Disbursement Management</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f6f7f1;
+            color: #26352e;
+            font-family: Arial, sans-serif;
+        }
+
+        .container { max-width: 1250px; margin: auto; }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 22px;
+            color: #245b45;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 { color: #245b45; margin: 0 0 8px; }
+        .subtitle { color: #778078; margin: 0; }
+
+        button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 17px;
+            background: #245b45;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:disabled { opacity: .5; cursor: not-allowed; }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .card, .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 3px 14px rgba(30,50,35,.05);
+        }
+
+        .metric-label { color: #7a847d; font-size: 14px; }
+        .metric-value { font-size: 28px; font-weight: 700; margin-top: 12px; }
+
+        .panel { margin-bottom: 20px; }
+        .panel h2 { font-size: 19px; margin: 0 0 7px; }
+        .description { color: #879087; font-size: 13px; margin-bottom: 20px; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #edf0eb;
+            text-align: left;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th { color: #7b857d; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .approved, .success { color: #216b49; background: #e4f4e9; }
+        .pending { color: #916b19; background: #fff3d7; }
+        .rejected { color: #a43e3e; background: #fce9e7; }
+
+        .message { color: #778078; padding: 15px 0; }
+        .error { color: #a43e3e; }
+        .success-message { color: #216b49; }
+
+        .confirmation {
+            display: none;
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: 10px;
+            background: #eaf5ed;
+            border: 1px solid #c9e5d1;
+        }
+
+        .confirmation h3 { margin: 0 0 10px; color: #216b49; }
+        .confirmation p { margin: 6px 0; font-size: 14px; }
+
+        @media(max-width: 700px) {
+            body { padding: 16px; }
+            .metrics { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <a class="back" href="/">← Back to NewGen Dashboard</a>
+
+    <header>
+        <div>
+            <h1>Disbursement Management</h1>
+            <p class="subtitle">
+                Review approved applications and execute loan disbursements.
+            </p>
+        </div>
+        <button onclick="loadApplications()">↻ Refresh</button>
+    </header>
+
+    <section class="metrics">
+        <div class="card">
+            <div class="metric-label">Approved Awaiting Disbursement</div>
+            <div class="metric-value" id="pendingCount">-</div>
+        </div>
+        <div class="card">
+            <div class="metric-label">Completed Disbursements</div>
+            <div class="metric-value" id="completedCount">-</div>
+        </div>
+        <div class="card">
+            <div class="metric-label">Total Disbursed Amount</div>
+            <div class="metric-value" id="totalDisbursed">-</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Applications Awaiting Disbursement</h2>
+        <p class="description">
+            Only approved applications without an existing disbursement can be processed.
+        </p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Application Number</th>
+                    <th>Customer</th>
+                    <th>Product</th>
+                    <th>Amount</th>
+                    <th>Tenure</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="pendingTable">
+                <tr><td colspan="7">Loading applications...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Disbursement Result</h2>
+        <p class="description">
+            Confirmation returned by the existing disbursement API.
+        </p>
+
+        <div id="resultMessage" class="message">
+            Select an approved application to begin.
+        </div>
+
+        <div id="confirmation" class="confirmation">
+            <h3>Loan disbursed successfully</h3>
+            <p>Application: <strong id="resultApplication"></strong></p>
+            <p>Customer: <strong id="resultCustomer"></strong></p>
+            <p>Amount: <strong id="resultAmount"></strong></p>
+            <p>Reference: <strong id="resultReference"></strong></p>
+            <p>Disbursement status: <strong id="resultStatus"></strong></p>
+            <p>Core Banking event: <strong id="resultEvent"></strong></p>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    const APPLICATIONS_API = "/api/dashboard/applications";
+    const DISBURSEMENT_API = "/api/disbursements/";
+
+    let applications = [];
+    let isProcessing = false;
+
+    function formatAmount(value) {
+        return Number(value || 0).toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2
+        });
+    }
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function displayApplications() {
+        const table = document.getElementById("pendingTable");
+        table.innerHTML = "";
+
+        const pending = applications.filter(
+            app => app.status === "APPROVED"
+        );
+
+        document.getElementById("pendingCount").textContent = pending.length;
+
+        if (!pending.length) {
+            table.innerHTML =
+                '<tr><td colspan="7" class="message">No approved applications are currently awaiting disbursement.</td></tr>';
+            return;
+        }
+
+        pending.forEach(app => {
+            const row = document.createElement("tr");
+
+            addCell(row, app.applicationNumber);
+            addCell(row, app.customerName);
+            addCell(row, app.product);
+            addCell(row, formatAmount(app.amount));
+            addCell(row, app.tenure + " months");
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "badge approved";
+            badge.textContent = app.status;
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement("td");
+            const button = document.createElement("button");
+            button.textContent = "Disburse";
+            button.disabled = isProcessing;
+
+            button.addEventListener("click", () => {
+                executeDisbursement(app.applicationId, button);
+            });
+
+            actionCell.appendChild(button);
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+        });
+    }
+
+    async function loadApplications() {
+        const table = document.getElementById("pendingTable");
+        const resultMessage = document.getElementById("resultMessage");
+
+        resultMessage.textContent = "";
+
+        try {
+            const response = await fetch(APPLICATIONS_API);
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve applications. HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            applications = Array.isArray(data)
+                ? data
+                : (data.applications || []);
+
+            displayApplications();
+
+            const completed = applications.filter(
+                app => ["DISBURSED", "CORE_BANKING_PUSH", "EXIT"].includes(app.status)
+            );
+
+            document.getElementById("completedCount").textContent =
+                completed.length;
+
+            document.getElementById("totalDisbursed").textContent =
+                formatAmount(
+                    completed.reduce(
+                        (total, app) => total + Number(app.amount || 0),
+                        0
+                    )
+                );
+
+        } catch (error) {
+            console.error(error);
+            table.innerHTML =
+                '<tr><td colspan="7" class="error">' +
+                error.message +
+                '</td></tr>';
+        }
+    }
+
+    async function executeDisbursement(applicationId, button) {
+        if (isProcessing) return;
+
+        const confirmed = window.confirm(
+            "Are you sure you want to disburse this approved loan? This action will create an actual database transaction."
+        );
+
+        if (!confirmed) return;
+
+        isProcessing = true;
+        button.disabled = true;
+        button.textContent = "Processing...";
+
+        const message = document.getElementById("resultMessage");
+        const confirmation = document.getElementById("confirmation");
+
+        confirmation.style.display = "none";
+        message.className = "message";
+        message.textContent = "Processing disbursement...";
+
+        try {
+            const response = await fetch(
+                DISBURSEMENT_API + encodeURIComponent(applicationId),
+                { method: "POST" }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || result.message || "Disbursement failed.");
+            }
+
+            document.getElementById("resultApplication").textContent =
+                result.applicationNumber || "-";
+
+            document.getElementById("resultCustomer").textContent =
+                result.customerName || "-";
+
+            document.getElementById("resultAmount").textContent =
+                formatAmount(result.disbursedAmount);
+
+            document.getElementById("resultReference").textContent =
+                result.reference || "-";
+
+            document.getElementById("resultStatus").textContent =
+                result.status || "-";
+
+            document.getElementById("resultEvent").textContent =
+                result.coreBankingEvent || "-";
+
+            confirmation.style.display = "block";
+            message.textContent = "Disbursement API completed successfully.";
+            message.className = "success-message";
+
+            await loadApplications();
+
+        } catch (error) {
+            console.error("Disbursement error:", error);
+            message.textContent = error.message;
+            message.className = "error";
+
+            button.disabled = false;
+            button.textContent = "Retry";
+        } finally {
+            isProcessing = false;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadApplications);
+</script>
+
+</body>
+</html>

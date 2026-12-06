@@ -1,0 +1,501 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NewGen | Loan Origination System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">N</div>
+            <div>
+                <h2>NewGen</h2>
+                <small>Loan Origination</small>
+            </div>
+        </div>
+
+        <p class="menu-label">WORKSPACE</p>
+        <nav>
+            <a href="#" class="active" data-page="dashboard">▦ &nbsp; Dashboard</a>
+            <a href="#" data-page="applications">▤ &nbsp; Applications</a>
+            <a href="#" data-page="customers">♧ &nbsp; Customers</a>
+            <a href="#" data-page="review">✓ &nbsp; Credit Review</a>
+            <a href="/disbursements.html">₹ &nbsp; Disbursements</a>
+            <a href="/core-banking.html">⇄ &nbsp; Core Banking</a>            <a href="#" data-page="reports">▧ &nbsp; Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p class="menu-label">SYSTEM</p>
+            <a href="#">⚙ &nbsp; Settings</a>
+            <div class="user">
+                <div class="avatar">AD</div>
+                <div>
+                    <strong>Admin User</strong>
+                    <small>System Administrator</small>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <small class="breadcrumb">Workspace / Overview</small>
+                <h1 id="pageTitle">Dashboard</h1>
+                <p id="pageDescription">Welcome back! Here's your loan operations overview.</p>
+            </div>
+            <div class="top-actions">
+                <span class="system-status">● System Online</span>
+
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section id="dashboardPage" class="page-section">
+            <section class="summary">
+                <div class="stat-card">
+                    <div class="stat-top"><span>Total Applications</span><span class="stat-icon">▤</span></div>
+                    <h2 id="totalApplications">0</h2>
+                    <small>All recorded applications</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span>Under Review</span><span class="stat-icon">◷</span></div>
+                    <h2 id="underReview">0</h2>
+                    <small>Awaiting credit decision</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span>Approved</span><span class="stat-icon">✓</span></div>
+                    <h2 id="approved">0</h2>
+                    <small>Credit approved applications</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span>Disbursed</span><span class="stat-icon">₹</span></div>
+                    <h2 id="disbursed">0</h2>
+                    <small>Successfully disbursed</small>
+                </div>
+            </section>
+
+            <section class="content-grid">
+                <div class="panel applications-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Recent Applications</h3>
+                            <p>Track the latest loan applications</p>
+                        </div>
+                        <button class="text-btn" onclick="showPage('applications')">View all →</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Application ID</th>
+                                    <th>Customer</th>
+                                    <th>Product</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applicationTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel workflow-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Loan Workflow</h3>
+                            <p>Application processing stages</p>
+                        </div>
+                    </div>
+                    <div class="workflow">
+                        <div><span class="workflow-dot"></span><div><strong>Draft</strong><small>Application created</small></div></div>
+                        <div><span class="workflow-dot"></span><div><strong>Under Review</strong><small>Credit assessment</small></div></div>
+                        <div><span class="workflow-dot"></span><div><strong>Approved</strong><small>Credit decision completed</small></div></div>
+                        <div><span class="workflow-dot"></span><div><strong>Disbursed</strong><small>Loan amount released</small></div></div>
+                        <div><span class="workflow-dot"></span><div><strong>Core Banking Push</strong><small>Transfer to core banking</small></div></div>
+                        <div><span class="workflow-dot"></span><div><strong>Exit</strong><small>Process completed</small></div></div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <!-- APPLICATIONS -->
+        <section id="applicationsPage" class="page-section hidden">
+            <div class="application-stats">
+                <div class="mini-stat"><span>Total Records</span><strong id="applicationCount">0</strong></div>
+                <div class="mini-stat"><span>Showing Results</span><strong id="filteredCount">0</strong></div>
+            </div>
+
+            <div class="panel application-management">
+                <div class="panel-heading">
+                    <div>
+                        <h3>All Loan Applications</h3>
+                        <p>Search, filter and manage loan applications</p>
+                    </div>
+                    <div class="panel-actions">
+                        <button type="button" class="primary-btn" id="newApplicationBtn" onclick="showApplicationForm()">+ New Application</button>
+                        <button type="button" class="secondary-btn" onclick="loadApplications()">↻ Refresh</button>
+                    </div>
+                </div>
+                <div class="filters">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input type="text" id="searchInput" placeholder="Search application ID or customer...">
+                    </div>
+                    <select id="statusFilter">
+                        <option value="ALL">All Statuses</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="UNDER_REVIEW">Under Review</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="DISBURSED">Disbursed</option>
+                        <option value="CORE_BANKING_PUSH">Core Banking Push</option>
+                        <option value="EXIT">Exit</option>
+                    </select>
+                    <select id="productFilter">
+                        <option value="ALL">All Products</option>
+                        <option value="PERSONAL">Personal</option>
+                        <option value="EDUCATION">Education</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table class="full-table">
+                        <thead>
+                            <tr>
+                                <th>Application ID</th>
+                                <th>Customer</th>
+                                <th>Product</th>
+                                <th>Loan Amount</th>
+                                <th>Tenure</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allApplicationsTable">
+                            <tr><td colspan="6">Loading applications...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="emptyMessage" class="empty-message hidden">No applications match your search.</div>
+            </div>
+        </section>
+
+        <!-- CUSTOMERS -->
+        <section id="customersPage" class="page-section hidden">
+            <div class="application-stats">
+                <div class="mini-stat">
+                    <span>Total Customers</span>
+                    <strong id="totalCustomers">0</strong>
+                </div>
+            </div>
+
+            <div class="panel application-management">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Customer Directory</h3>
+                        <p>Search and manage registered customers</p>
+                    </div>
+                    <button class="primary-btn" onclick="showCustomerForm()">+ Add Customer</button>
+                </div>
+
+                <div class="filters">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input type="text" id="customerSearchInput" placeholder="Search customer ID, name or mobile...">
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="full-table">
+                        <thead>
+                            <tr>
+                                <th>Customer ID</th>
+                                <th>Customer Name</th>
+                                <th>Date of Birth</th>
+                                <th>Mobile Number</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customerTableBody">
+                            <tr><td colspan="4">Loading customers...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="customerEmptyMessage" class="empty-message hidden">No customers found.</div>
+            </div>
+
+            <div class="panel customer-form-panel hidden" id="customerFormPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Register New Customer</h3>
+                        <p>Enter the customer's basic information</p>
+                    </div>
+                    <button class="secondary-btn" onclick="hideCustomerForm()">Cancel</button>
+                </div>
+
+                <form id="customerForm">
+                    <div class="report-filter-grid">
+                        <div class="report-field">
+                            <label for="customerName">Customer Name</label>
+                            <input type="text" id="customerName" required maxlength="100" placeholder="Enter full name">
+                        </div>
+                        <div class="report-field">
+                            <label for="customerDob">Date of Birth</label>
+                            <input type="date" id="customerDob" required>
+                        </div>
+                        <div class="report-field">
+                            <label for="customerMobile">Mobile Number</label>
+                            <input type="tel" id="customerMobile" required maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number">
+                        </div>
+                    </div>
+                    <div class="report-actions">
+                        <button type="submit" class="primary-btn" id="customerSubmitBtn">Save Customer</button>
+                        <button type="button" class="secondary-btn" onclick="hideCustomerForm()">Cancel</button>
+                    </div>
+                    <p id="customerFormMessage" class="report-message"></p>
+                </form>
+            </div>
+        </section>
+
+        <!-- CREDIT REVIEW -->
+        <section id="reviewPage" class="page-section hidden">
+            <div class="application-stats">
+                <div class="mini-stat">
+                    <span>Pending Reviews</span>
+                    <strong id="pendingReviewCount">0</strong>
+                </div>
+                <div class="mini-stat">
+                    <span>Selected Application</span>
+                    <strong id="selectedReviewNumber">None</strong>
+                </div>
+            </div>
+
+            <div class="panel application-management">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Credit Review Queue</h3>
+                        <p>Applications waiting for a credit decision</p>
+                    </div>
+                    <button class="secondary-btn" onclick="loadCreditReviews()">↻ Refresh</button>
+                </div>
+
+                <div class="filters">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input type="text" id="reviewSearchInput" placeholder="Search application ID or customer...">
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="full-table">
+                        <thead>
+                            <tr>
+                                <th>Application ID</th>
+                                <th>Customer</th>
+                                <th>Product</th>
+                                <th>Requested Amount</th>
+                                <th>EMI</th>
+                                <th>FOIR</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reviewTableBody">
+                            <tr><td colspan="7">Credit review queue will load here.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="reviewEmptyMessage" class="empty-message hidden">No applications are waiting for review.</div>
+            </div>
+
+            <div class="panel review-details-panel" id="reviewDetailsPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Application Review Details</h3>
+                        <p>Select an application from the review queue to inspect its details</p>
+                    </div>
+                    <span class="status review" id="reviewStatusBadge">UNDER REVIEW</span>
+                </div>
+
+                <div class="report-filter-grid">
+                    <div class="report-field">
+                        <label>Application Number</label>
+                        <div id="reviewApplicationNumber">Not selected</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Customer Name</label>
+                        <div id="reviewCustomerName">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Product</label>
+                        <div id="reviewProduct">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Requested Amount</label>
+                        <div id="reviewAmount">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Tenure</label>
+                        <div id="reviewTenure">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Monthly Income</label>
+                        <div id="reviewIncome">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Existing Obligations</label>
+                        <div id="reviewObligations">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Proposed EMI</label>
+                        <div id="reviewEmi">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>FOIR</label>
+                        <div id="reviewFoir">-</div>
+                    </div>
+                    <div class="report-field">
+                        <label>Interest Rate</label>
+                        <div id="reviewInterestRate">-</div>
+                    </div>
+                </div>
+
+                <div class="report-field">
+                    <label>Eligibility Information</label>
+                    <p id="reviewEligibility">Select an application to view eligibility information.</p>
+                </div>
+
+                <div class="report-field">
+                    <label for="reviewerRemarks">Review Remarks</label>
+                    <textarea id="reviewerRemarks" rows="3" maxlength="500" placeholder="Enter your credit review remarks..."></textarea>
+                </div>
+
+                <div class="report-actions">
+                    <button type="button" class="primary-btn" id="approveReviewBtn" onclick="submitCreditDecision('APPROVED')" disabled>✓ Approve Application</button>
+                    <button type="button" class="secondary-btn" id="rejectReviewBtn" onclick="submitCreditDecision('REJECTED')" disabled>✕ Reject Application</button>
+                </div>
+
+                <p id="reviewMessage" class="report-message">Select an application to begin the review.</p>
+            </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reportsPage" class="page-section hidden">
+            <div class="panel report-controls">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Loan Operations Reports</h3>
+                        <p>Generate, review and export reports from your loan database</p>
+                    </div>
+                    <button class="secondary-btn" onclick="loadReport()">↻ Refresh</button>
+                </div>
+
+                <div class="report-filter-grid">
+                    <div class="report-field">
+                        <label for="reportType">Select Report</label>
+                        <select id="reportType">
+                            <option value="applications">Application Register</option>
+                            <option value="product-pipeline">Product Pipeline</option>
+                            <option value="branch-summary">Branch Summary</option>
+                            <option value="daily-disbursements">Daily Disbursements</option>
+                            <option value="monthly-disbursements">Monthly Disbursements</option>
+                            <option value="quarterly-disbursements">Quarterly Disbursements</option>
+                            <option value="branch-disbursements">Branch-wise Disbursements</option>
+                            <option value="overdue-reviews">Overdue Reviews</option>
+                            <option value="customers-without-disbursement">Customers Without Disbursement</option>
+                            <option value="repeat-applicants">Repeat Applicants</option>
+                        </select>
+                    </div>
+
+                    <div class="report-field" id="reportProductField">
+                        <label for="reportProduct">Product Filter</label>
+                        <select id="reportProduct">
+                            <option value="">All Products</option>
+                            <option value="PERSONAL">Personal</option>
+                            <option value="EDUCATION">Education</option>
+                        </select>
+                    </div>
+
+                    <div class="report-field" id="reportStatusField">
+                        <label for="reportStatus">Status Filter</label>
+                        <select id="reportStatus">
+                            <option value="">All Statuses</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="UNDER_REVIEW">Under Review</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="DISBURSED">Disbursed</option>
+                            <option value="EXIT">Exit</option>
+                        </select>
+                    </div>
+
+                    <div class="report-field date-field" id="reportFromField">
+                        <label for="reportFromDate">From Date</label>
+                        <input type="date" id="reportFromDate">
+                    </div>
+
+                    <div class="report-field date-field" id="reportToField">
+                        <label for="reportToDate">To Date</label>
+                        <input type="date" id="reportToDate">
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <button class="primary-btn" onclick="loadReport()">Generate Report</button>
+                    <button class="secondary-btn" id="csvExportBtn" onclick="exportReportCSV()" disabled>↓ Export CSV</button>
+                    <button class="pdf-btn" id="pdfExportBtn" onclick="exportReportPDF()" disabled>↓ Export PDF</button>
+                </div>
+                <p id="reportMessage" class="report-message">Select a report and click Generate Report.</p>
+            </div>
+
+            <div class="panel report-result-panel" id="reportPrintArea">
+                <div class="report-print-heading">
+                    <div>
+                        <h2>NewGen</h2>
+                        <p>Loan Origination System</p>
+                    </div>
+                    <div class="report-meta">
+                        <span id="printReportTitle">Report Preview</span>
+                        <small id="printGeneratedDate"></small>
+                    </div>
+                </div>
+                <div class="panel-heading">
+                    <div>
+                        <h3 id="reportResultTitle">Report Results</h3>
+                        <p id="reportResultDescription">Your generated report will appear here.</p>
+                    </div>
+                    <span class="report-record-count" id="reportRecordCount">0 records</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="full-table report-table">
+                        <thead id="reportTableHead">
+                            <tr><th>Report data</th></tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <tr><td>Generate a report to view the results.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="report-footer-print">Generated by NewGen Loan Origination System</p>
+            </div>
+        </section>
+
+        <!-- PLACEHOLDER PAGES -->
+        <section id="placeholderPage" class="page-section hidden">
+            <div class="panel placeholder-panel">
+                <div class="placeholder-icon">◈</div>
+                <h2 id="placeholderTitle">Coming Soon</h2>
+                <p>This module will be implemented in the next stage.</p>
+            </div>
+        </section>
+
+        <footer>
+            <span>NewGen Loan Origination System</span>
+            <span>Java 17 · Spring Boot · MySQL</span>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
