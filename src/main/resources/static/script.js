@@ -4,6 +4,8 @@ let allCustomers = [];
 let allReviewApplications = [];
 let currentReportData = [];
 let currentReportTitle = "";
+let currentReportType = "";
+let currentReportFilters = "";
 let selectedReviewApplication = null;
 let existingApplicationCustomer = null;
 
@@ -703,7 +705,7 @@ async function loadApplications() {
     if (!table) return;
 
     table.innerHTML =
-        '<tr><td colspan="6">Loading applications...</td></tr>';
+        '<tr><td colspan="7">Loading applications...</td></tr>';
 
     try {
         const response = await fetch("/api/dashboard/applications");
@@ -728,7 +730,7 @@ async function loadApplications() {
         console.error("Applications error:", error);
 
         table.innerHTML =
-            '<tr><td colspan="6">Unable to load applications.</td></tr>';
+            '<tr><td colspan="7">Unable to load applications.</td></tr>';
     }
 }
 
@@ -778,7 +780,7 @@ function displayAllApplications(applications) {
         emptyMessage?.classList.remove("hidden");
 
         table.innerHTML =
-            '<tr><td colspan="6">No applications match your search.</td></tr>';
+            '<tr><td colspan="7">No applications match your search.</td></tr>';
 
         return;
     }
@@ -800,12 +802,117 @@ function displayAllApplications(applications) {
             row.appendChild(cell);
         });
 
-        const statusCell = document.createElement("td");
-        statusCell.appendChild(createStatusBadge(application.status));
-        row.appendChild(statusCell);
+        const historyCell = document.createElement("td");
+
+        const historyButton = document.createElement("button");
+        historyButton.type = "button";
+        historyButton.className = "secondary-btn history-btn";
+        historyButton.textContent = "History";
+        historyButton.addEventListener("click", () =>
+            openApplicationHistory(
+                application.applicationNumber,
+                application.customerName
+            )
+        );
+
+        historyCell.appendChild(historyButton);
+        row.appendChild(historyCell);
 
         table.appendChild(row);
     });
+}
+
+// ---------------- APPLICATION HISTORY ----------------
+
+async function openApplicationHistory(applicationNumber, customerName) {
+    const modal = document.getElementById("historyModal");
+    const subtitle = document.getElementById("historySubtitle");
+    const body = document.getElementById("historyTableBody");
+    const message = document.getElementById("historyMessage");
+
+    if (!modal || !body) return;
+
+    modal.classList.remove("hidden");
+
+    subtitle.textContent =
+        applicationNumber + (customerName ? " · " + customerName : "");
+
+    message.textContent = "";
+    body.innerHTML = '<tr><td colspan="7">Loading history...</td></tr>';
+
+    try {
+        // The applications list exposes the application number, so resolve
+        // the numeric id through the existing details endpoint.
+        const detailsResponse = await fetch(
+            `/api/credit-review/by-number/${encodeURIComponent(applicationNumber)}/details`
+        );
+
+        if (!detailsResponse.ok) {
+            throw new Error("Unable to resolve this application.");
+        }
+
+        const details = await detailsResponse.json();
+
+        const historyResponse = await fetch(
+            `/api/applications/${details.applicationId}/history`
+        );
+
+        if (!historyResponse.ok) {
+            throw new Error("Unable to load history for this application.");
+        }
+
+        const data = await historyResponse.json();
+        const entries = Array.isArray(data.history) ? data.history : [];
+
+        body.innerHTML = "";
+
+        if (!entries.length) {
+            body.innerHTML =
+                '<tr><td colspan="7">No history recorded for this application.</td></tr>';
+
+            message.textContent = "This application has no audit trail yet.";
+            return;
+        }
+
+        entries.forEach((entry, index) => {
+            const row = document.createElement("tr");
+
+            const values = [
+                index + 1,
+                entry.action || "-",
+                entry.previousStatus || "—",
+                entry.newStatus || "-",
+                entry.performedBy || "-",
+                entry.performedAt
+                    ? new Date(entry.performedAt).toLocaleString("en-IN")
+                    : "-",
+                entry.remarks || "-"
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            body.appendChild(row);
+        });
+
+        message.textContent = entries.length +
+            (entries.length === 1 ? " entry" : " entries");
+
+    } catch (error) {
+        console.error("History error:", error);
+
+        body.innerHTML =
+            '<tr><td colspan="7">Unable to load history.</td></tr>';
+
+        message.textContent = error.message;
+    }
+}
+
+function closeHistoryModal() {
+    document.getElementById("historyModal")?.classList.add("hidden");
 }
 
 // ---------------- CUSTOMER MANAGEMENT ----------------
@@ -1498,6 +1605,12 @@ async function loadReport() {
     document.getElementById("csvExportBtn").disabled = true;
     document.getElementById("pdfExportBtn").disabled = true;
 
+    const pdfDownloadButton = document.getElementById("pdfDownloadBtn");
+
+    if (pdfDownloadButton) {
+        pdfDownloadButton.disabled = true;
+    }
+
     try {
         const response = await fetch(endpoint);
         const result = await readResponse(response);
@@ -1525,6 +1638,8 @@ async function loadReport() {
 
         currentReportData = rows;
         currentReportTitle = config.title;
+        currentReportType = reportType;
+        currentReportFilters = params.toString();
 
         renderReportTable(rows);
 
@@ -1552,6 +1667,10 @@ async function loadReport() {
 
         document.getElementById("pdfExportBtn").disabled =
             rows.length === 0;
+
+        if (pdfDownloadButton) {
+            pdfDownloadButton.disabled = rows.length === 0;
+        }
 
     } catch (error) {
         console.error("Report error:", error);
@@ -1652,6 +1771,26 @@ function exportReportPDF() {
         "Generated: " + new Date().toLocaleString("en-IN");
 
     window.print();
+}
+
+function exportReportPdfFile() {
+    if (!currentReportType) {
+        alert("Generate a report before exporting.");
+        return;
+    }
+
+    const params = new URLSearchParams();
+
+    params.append("report", currentReportType);
+
+    if (currentReportFilters) {
+        new URLSearchParams(currentReportFilters).forEach((value, key) => {
+            params.append(key, value);
+        });
+    }
+
+    window.location.href =
+        "/api/reports/export/pdf?" + params.toString();
 }
 
 function downloadBlob(blob, filename) {

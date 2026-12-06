@@ -74,7 +74,7 @@ public class CoreBankingService {
                     JOIN disbursement d
                       ON la.application_id = d.application_id
                     WHERE la.application_id = ?
-                      AND la.status = 'DISBURSED'
+                      AND la.status IN ('DISBURSED', 'CORE_BANKING_PUSH')
                     """,
                     applicationId
             );
@@ -117,45 +117,23 @@ public class CoreBankingService {
                 );
             }
 
-            // Advance the application through the Core Banking stage:
-            // DISBURSED -> CORE_BANKING_PUSH -> EXIT.
-            // Both transitions run inside this transaction, so an application
-            // can never be left resting in the intermediate state.
-            int pushed = jdbcTemplate.update(
+            // Close the application only after the Core Banking record has
+            // been created. The application waited in CORE_BANKING_PUSH while
+            // the event was pending, so a failed push leaves it in that state
+            // for the retry loop instead of moving it on to EXIT.
+            // DISBURSED is still accepted so any pre-existing in-flight
+            // application can complete normally.
+            int exited = jdbcTemplate.update(
                     """
                     UPDATE loan_application
-                    SET status = 'CORE_BANKING_PUSH'
+                    SET status = 'EXIT'
                     WHERE application_id = ?
-                      AND status = 'DISBURSED'
+                      AND status IN ('DISBURSED', 'CORE_BANKING_PUSH')
                     """,
                     applicationId
             );
 
-            if (pushed == 1) {
-
-                jdbcTemplate.update(
-                        """
-                        INSERT INTO application_history
-                        (application_id, action, old_status, new_status,
-                         performed_by, performed_at, remarks)
-                        VALUES (?, 'CORE_BANKING_PUSH', 'DISBURSED',
-                                'CORE_BANKING_PUSH', 'SYSTEM',
-                                CURRENT_TIMESTAMP, ?)
-                        """,
-                        applicationId,
-                        "Core Banking record created successfully"
-                );
-
-                jdbcTemplate.update(
-                        """
-                        UPDATE loan_application
-                        SET status = 'EXIT'
-                        WHERE application_id = ?
-                          AND status = 'CORE_BANKING_PUSH'
-                        """,
-                        applicationId
-                );
-
+            if (exited == 1) {
                 jdbcTemplate.update(
                         """
                         INSERT INTO application_history

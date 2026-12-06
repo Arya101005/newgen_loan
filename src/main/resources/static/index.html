@@ -172,10 +172,11 @@
                                 <th>Loan Amount</th>
                                 <th>Tenure</th>
                                 <th>Status</th>
+                                <th>History</th>
                             </tr>
                         </thead>
                         <tbody id="allApplicationsTable">
-                            <tr><td colspan="6">Loading applications...</td></tr>
+                            <tr><td colspan="7">Loading applications...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -445,6 +446,7 @@
                     <button class="primary-btn" onclick="loadReport()">Generate Report</button>
                     <button class="secondary-btn" id="csvExportBtn" onclick="exportReportCSV()" disabled>↓ Export CSV</button>
                     <button class="pdf-btn" id="pdfExportBtn" onclick="exportReportPDF()" disabled>↓ Export PDF</button>
+                    <button class="secondary-btn" id="pdfDownloadBtn" onclick="exportReportPdfFile()" disabled>↓ Download PDF</button>
                 </div>
                 <p id="reportMessage" class="report-message">Select a report and click Generate Report.</p>
             </div>
@@ -495,6 +497,39 @@
             <span>Java 17 · Spring Boot · MySQL</span>
         </footer>
     </main>
+
+    <div id="historyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+        <div class="modal-panel">
+            <div class="modal-heading">
+                <div>
+                    <h3 id="historyModalTitle">Application History</h3>
+                    <p id="historySubtitle">Select an application to view its audit trail.</p>
+                </div>
+                <button type="button" class="secondary-btn" onclick="closeHistoryModal()">✕ Close</button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="full-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Action</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Performed By</th>
+                            <th>When</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="7">Loading history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="historyMessage" class="report-message"></p>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>

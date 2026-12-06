@@ -121,7 +121,32 @@ public class DisbursementService {
                 applicationId
         );
 
-        // 5. Return disbursement confirmation.
+        // 5. Park the application in CORE_BANKING_PUSH while the Core
+        // Banking event is still pending. A failed push leaves it here so
+        // the existing retry loop keeps working on the same application.
+        jdbcTemplate.update(
+                """
+                UPDATE loan_application
+                SET status = 'CORE_BANKING_PUSH'
+                WHERE application_id = ?
+                  AND status = 'DISBURSED'
+                """,
+                applicationId
+        );
+
+        jdbcTemplate.update(
+                """
+                INSERT INTO application_history
+                (application_id, action, old_status, new_status,
+                 performed_by, performed_at, remarks)
+                VALUES (?, 'CORE_BANKING_PUSH', 'DISBURSED',
+                        'CORE_BANKING_PUSH', 'SYSTEM', CURRENT_TIMESTAMP, ?)
+                """,
+                applicationId,
+                "Awaiting Core Banking push"
+        );
+
+        // 6. Return disbursement confirmation.
         return Map.of(
                 "applicationId", applicationId,
                 "applicationNumber",
@@ -130,7 +155,7 @@ public class DisbursementService {
                 "disbursedAmount", amount,
                 "reference", reference,
                 "disbursedAt", disbursedAt,
-                "status", "DISBURSED",
+                "status", "CORE_BANKING_PUSH",
                 "coreBankingEvent", "PENDING",
                 "message", "Loan disbursed successfully"
         );

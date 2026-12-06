@@ -402,6 +402,54 @@ td:first-child {
 
 /* APPLICATIONS PAGE */
 
+.modal-overlay.hidden {
+    display: none;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 1000;
+}
+
+.modal-panel {
+    background: #ffffff;
+    border-radius: 16px;
+    width: min(1080px, 100%);
+    max-height: 86vh;
+    overflow: auto;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.modal-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.modal-heading h3 {
+    margin: 0 0 4px;
+}
+
+.modal-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.history-btn {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+}
+
 .hidden {
     display: none !important;
 }

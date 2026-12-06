@@ -19,7 +19,7 @@
 
 ```properties
 # before
-spring.datasource.username=root
+spring.datasource.username=<user>
 spring.datasource.password=<value>
 
 # after
@@ -43,6 +43,14 @@ The credential is **still present in the already-published commit** `64995b8` on
 ---
 
 ## 2. D-09 — `CORE_BANKING_PUSH` is now a real lifecycle stage
+
+> **Superseded (06 Dec 2026):** the first implementation of D-09 made
+> `CORE_BANKING_PUSH` a transition *inside* the Core Banking transaction, so it was
+> never observable at rest. Task 1 of the gap-closure brief required the application
+> to wait in that state while the outbox event is pending, so the transition now
+> happens in `DisbursementService` and the core push only performs
+> `CORE_BANKING_PUSH → EXIT`. See [`04-traceability-update.md`](04-traceability-update.md)
+> and [`TEST-REPORT.md`](TEST-REPORT.md) for the verified behaviour.
 
 ### What changed
 

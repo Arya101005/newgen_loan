@@ -278,6 +278,36 @@
         </div>
     </section>
 
+    <section class="panel">
+        <h2>Background Utility Runs</h2>
+        <p class="panel-description">
+            Execution log written by the scheduled utilities, such as the
+            overdue review job that runs daily at 08:00.
+        </p>
+
+        <div class="table-wrap">
+            <table style="min-width: 820px;">
+                <thead>
+                <tr>
+                    <th>Run ID</th>
+                    <th>Utility</th>
+                    <th>Started At</th>
+                    <th>Completed At</th>
+                    <th>Result</th>
+                    <th>Applications Processed</th>
+                    <th>Alerts Created</th>
+                </tr>
+                </thead>
+
+                <tbody id="utilityRunTable">
+                <tr>
+                    <td colspan="7" class="message">Loading utility runs...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
 </div>
 
 <script>
@@ -455,7 +485,66 @@
         }
     }
 
-    document.addEventListener("DOMContentLoaded", loadCoreBankingData);
+    async function loadUtilityRuns() {
+        const table = document.getElementById("utilityRunTable");
+
+        if (!table) return;
+
+        try {
+            const response = await fetch("/api/utilities/runs?limit=20");
+
+            if (!response.ok) {
+                throw new Error("API returned HTTP " + response.status);
+            }
+
+            const result = await response.json();
+            const runs = result.runs || [];
+
+            table.innerHTML = "";
+
+            if (!runs.length) {
+                table.innerHTML =
+                    '<tr><td colspan="7">No utility runs recorded yet.</td></tr>';
+                return;
+            }
+
+            runs.forEach(run => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    run.runId,
+                    run.utilityName,
+                    formatDate(run.startedAt),
+                    formatDate(run.completedAt),
+                    run.result,
+                    run.applicationsProcessed,
+                    run.alertsCreated
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+
+                    cell.textContent =
+                        value === null || value === undefined ? "-" : value;
+
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error("Utility runs loading error:", error);
+
+            table.innerHTML =
+                '<tr><td colspan="7">Unable to load utility runs.</td></tr>';
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        loadCoreBankingData();
+        loadUtilityRuns();
+    });
 </script>
 
 </body>
