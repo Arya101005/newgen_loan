@@ -1,6 +1,13 @@
 # Entity Relationship Diagram
 
-Nine tables, all InnoDB / utf8mb4. Generated from the live schema (`SHOW CREATE TABLE`).
+![Entity relationship diagram](er-diagram.png)
+
+Nine tables, all InnoDB / utf8mb4, every column exactly as deployed. The image is rendered
+from `schema.sql` — the same DDL the application runs against — by
+`python target/make_er.py`, so it can be regenerated after a schema change.
+
+<details>
+<summary>Mermaid source (editable; renders only in GitHub / IDE previews)</summary>
 
 ```mermaid
 erDiagram
@@ -121,6 +128,8 @@ erDiagram
         varchar error_message "max 1000"
     }
 ```
+
+</details>
 
 ## Duplicate-protection constraints
 

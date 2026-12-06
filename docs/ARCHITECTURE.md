@@ -2,6 +2,11 @@
 
 ## 1. Layers
 
+![Layered architecture](diagram-layers.png)
+
+<details>
+<summary>Mermaid source (editable)</summary>
+
 ```mermaid
 flowchart TD
     UI["Static back office<br/>HTML + CSS + JavaScript"]
@@ -48,6 +53,8 @@ flowchart TD
     JT --> DB
 ```
 
+</details>
+
 Two access styles exist, both predating this work and preserved deliberately:
 
 - `LoanService` goes through `LoanRepository`.
@@ -57,6 +64,11 @@ Two access styles exist, both predating this work and preserved deliberately:
 All SQL is parameterised; no user input is concatenated into a statement.
 
 ## 2. Loan lifecycle
+
+![Loan lifecycle](diagram-lifecycle.png)
+
+<details>
+<summary>Mermaid source (editable)</summary>
 
 ```mermaid
 stateDiagram-v2
@@ -74,11 +86,18 @@ stateDiagram-v2
     EXIT --> [*]
 ```
 
+</details>
+
 `CORE_BANKING_PUSH` is written inside the disbursement transaction together with the outbox
 event, so an application waits in that state while the event is pending. Only a successful
 push moves it to `EXIT`.
 
 ## 3. Disbursement and Core Banking sequence
+
+![Disbursement and Core Banking sequence](diagram-sequence.png)
+
+<details>
+<summary>Mermaid source (editable)</summary>
 
 ```mermaid
 sequenceDiagram
@@ -109,7 +128,14 @@ sequenceDiagram
     Note over SCH,DB: on failure: event=FAILED, retry_count+1, retry after 1 minute
 ```
 
+</details>
+
 ## 4. Overdue review
+
+![Overdue review flow](diagram-overdue.png)
+
+<details>
+<summary>Mermaid source (editable)</summary>
 
 ```mermaid
 flowchart LR
@@ -119,6 +145,8 @@ flowchart LR
     D --> E["UPDATE utility_run SUCCESS<br/>with counts"]
     E --> F["GET /api/utilities/runs"]
 ```
+
+</details>
 
 ## 5. Request handling conventions
 
